@@ -58,9 +58,10 @@ class Exporter:
 
         c = None
         is_initialized = 'is initialized'
+        secure_mode = os.getenv('CH_TE_SECURE', 'false').lower() == 'true'
 
         try:
-            c = clickhouse_connect.get_client(host=self.host, port=self.port, **self.client_additional_kwargs)
+            c = clickhouse_connect.get_client(host=self.host, port=self.port, secure=secure_mode, **self.client_additional_kwargs)
         except Exception as err:
             is_initialized = 'is NOT initialized'
             logging.critical('An error occurred during the initialization the clickhouse client:\n---\n{}\n---\n'.format(err))
@@ -196,13 +197,14 @@ def main():
     """
 
     # Variables setup from environment.
-    poll_interval = int(os.getenv('CH_TE_POLL_INTERVAL', 10))
-    exporter_port = int(os.getenv('CH_TE_PORT', 9001))
+    poll_interval = int(os.getenv('CH_TE_POLL_INTERVAL', 300)) #reduced interval from 10
+    exporter_port = int(os.getenv('NOMAD_PORT_ch_te_port', os.getenv('CH_TE_PORT', 9001)))
     debug_enable = os.getenv('CH_TE_DEBUG', '')
     ch_host = os.getenv('CLICKHOUSE_HOST', None)
     ch_port = os.getenv('CLICKHOUSE_PORT', None)
     ch_user = os.getenv('CLICKHOUSE_USER', '')
     ch_pass = os.getenv('CLICKHOUSE_PASS', '')
+    ch_secure = os.getenv('CH_TE_SECURE', 'false').lower() == 'true'
     # Debug logging.
     if debug_enable != '':
         logging.getLogger().setLevel(logging.DEBUG)
